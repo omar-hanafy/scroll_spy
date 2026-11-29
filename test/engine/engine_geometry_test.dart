@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:scroll_spy/src/engine/engine_geometry.dart';
 import 'package:scroll_spy/src/engine/item_slot.dart';
 

@@ -1,3 +1,6 @@
+/// @docImport 'package:scroll_spy/scroll_spy.dart';
+library;
+
 import 'dart:ui' show Rect;
 
 import 'package:flutter/foundation.dart';
@@ -37,13 +40,14 @@ class ScrollSpyItemFocus<T> {
   /// Being "focused" means the item is within the "attention zone" defined by the configuration.
   /// Multiple items can be focused simultaneously (e.g., if the focus region is a large zone).
   ///
-  /// This is distinct from [isPrimary], which is granted to only one focused item at a time.
+  /// At most one item can be [isPrimary].
   final bool isFocused;
 
-  /// Whether this item is the single "winner" among all focused items.
+  /// Whether this item is the current primary selection.
   ///
   /// The primary item is determined by the [ScrollSpyPolicy] (e.g., closest to center)
-  /// and filtered by [ScrollSpyStability] rules (hysteresis, min duration).
+  /// and [ScrollSpyStability]. With no focused items, a visible item can still
+  /// be primary when [ScrollSpyStability.allowPrimaryWhenNoItemFocused] is true.
   ///
   /// This property is the standard signal for "autoplay" logic.
   final bool isPrimary;
@@ -279,7 +283,8 @@ class ScrollSpySnapshot<T> {
 
   /// The ID of the single primary winner.
   ///
-  /// Is `null` if no items are focused, or if the policy/stability rules prevented a selection.
+  /// Is `null` when no items are visible, or when none are focused and
+  /// [ScrollSpyStability.allowPrimaryWhenNoItemFocused] is false.
   final T? primaryId;
 
   /// The set of all IDs that currently intersect the focus region.

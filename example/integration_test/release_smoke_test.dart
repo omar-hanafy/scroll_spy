@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:scroll_spy/scroll_spy.dart';
 import 'package:scroll_spy_example/demos/demos.dart';
 import 'package:scroll_spy_example/demos/feed_autoplay_page.dart';
@@ -104,6 +104,8 @@ void main() {
           'about sheet closes',
         );
         await _waitForVideoOwner(tester, scope.controller);
+      } else if (demo.title == 'Playground') {
+        await _checkScrollEndCadence(tester);
       } else if (demo.title == 'Reading progress') {
         await _jumpArticle(tester, 'Wrap up');
         expect(find.text('Section 10 of 10'), findsOneWidget);
@@ -269,6 +271,50 @@ Future<void> _waitForVideoOwner(
     find.textContaining(RegExp(r'^[0-3]/3 controllers warm - 1 playing$')),
     findsOneWidget,
   );
+}
+
+Future<void> _checkScrollEndCadence(WidgetTester tester) async {
+  await tester.tap(find.text('Configure'));
+  await tester.pumpAndSettle();
+  final sheet = find.byType(BottomSheet);
+  final scrollEnd = find.text('scrollEnd');
+  await tester.scrollUntilVisible(
+    scrollEnd,
+    250,
+    scrollable: find.descendant(of: sheet, matching: find.byType(Scrollable)),
+  );
+  await tester.pumpAndSettle();
+  await tester.tap(scrollEnd);
+  await tester.pumpAndSettle();
+  expect(await tester.binding.handlePopRoute(), isTrue);
+  await tester.pumpAndSettle();
+
+  final scopeFinder = find.byType(ScrollSpyScope<int>);
+  final scope = tester.widget<ScrollSpyScope<int>>(scopeFinder);
+  expect(scope.updatePolicy, isA<OnScrollEndUpdatePolicy>());
+  final focus = scope.controller;
+  final scroll = scope.scrollController!;
+  final initial = focus.primaryId.value;
+  expect(initial, isNotNull);
+  final startOffset = scroll.offset;
+  final list = find.descendant(
+    of: scopeFinder,
+    matching: find.byType(ListView),
+  );
+  final gesture = await tester.startGesture(tester.getCenter(list));
+  await gesture.moveBy(const Offset(0, -40));
+  await tester.pump();
+  await gesture.moveBy(const Offset(0, -340));
+  await tester.pump(const Duration(milliseconds: 250));
+  expect(scroll.offset, greaterThan(startOffset + 200));
+  expect(focus.primaryId.value, initial, reason: 'finger is still down');
+  await gesture.up();
+  await _waitUntil(
+    tester,
+    () => focus.primaryId.value != null && focus.primaryId.value != initial,
+    'scrollEnd publishes the resting item after release',
+  );
+  expect(find.text('#${focus.primaryId.value}'), findsOneWidget);
 }
 
 Future<void> _jumpArticle(WidgetTester tester, String title) async {

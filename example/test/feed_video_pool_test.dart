@@ -1,8 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart' show ValueListenable;
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:scroll_spy_example/common.dart';
 import 'package:scroll_spy_example/demos/feed_autoplay_page.dart';
 import 'package:scroll_spy_example/demos/feed_video_pool.dart';

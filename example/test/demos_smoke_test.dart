@@ -3,8 +3,8 @@
 // Uses fixed-duration pumps (not pumpAndSettle) because some demos run
 // continuous animations (e.g. the feed equalizer) that never settle.
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:scroll_spy_example/common.dart';
 import 'package:scroll_spy_example/demos/demos.dart';

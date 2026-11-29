@@ -117,7 +117,7 @@ must drive playback, highlighting, reading position, or another attention-based
 side effect.
 
 This comparison describes package responsibilities, not a universal speed
-ranking. The [comparison benchmark](benchmark/) is reproducible so you can
+ranking. The [comparison benchmark](https://github.com/omar-hanafy/scroll_spy/tree/main/benchmark) is reproducible so you can
 inspect its scenario and run it on your own hardware.
 
 ---
@@ -130,7 +130,7 @@ requires an SDK upgrade; the public Dart API remains compatible.
 
 ```yaml
 dependencies:
-  scroll_spy: ^2.0.0
+  scroll_spy: ^2.0.1
 ```
 
 ```dart
@@ -398,6 +398,13 @@ ScrollSpyUpdatePolicy.hybrid(
 );
 ```
 
+With `onScrollEnd`, pausing with a finger down keeps the previous primary.
+Releasing the gesture starts the debounce after scrolling settles. A new drag
+during that delay defers the update again. For the same held-drag behavior
+with updates during a fling, use `hybrid(computePerFrameWhileDragging: false)`.
+Hybrid uses the drag notifications accepted by the scope to identify a held
+gesture. If you filter those out, controller-only updates use the ballistic interval.
+
 > Note: create `onScrollEnd(...)` and `hybrid(...)` **without** `const` (their
 > constructors assert on `Duration` values, which the const evaluator cannot
 > check). They have no `==`, so build them once and store them in a field
@@ -486,7 +493,7 @@ let you verify this with DevTools.
 Zone region at the center, closest-to-anchor policy, moderate stability, and a
 primary listener that flips players. See the Quick start above; the full
 version (with `focusProgress`-driven scale and a now-playing bar) is the
-[Autoplay feed demo](example/lib/demos/feed_autoplay_page.dart).
+[Autoplay feed demo](https://github.com/omar-hanafy/scroll_spy/blob/main/example/lib/demos/feed_autoplay_page.dart).
 
 ### Reading position / table of contents
 
@@ -516,7 +523,7 @@ ScrollSpyCustomScrollView<String>(
 )
 ```
 
-The [Reading progress demo](example/lib/demos/reading_progress_page.dart)
+The [Reading progress demo](https://github.com/omar-hanafy/scroll_spy/blob/main/example/lib/demos/reading_progress_page.dart)
 keeps its short article mounted so table-of-contents links can reach any section.
 For a long lazy list, use index-based navigation; `Scrollable.ensureVisible`
 requires the target widget to already be mounted.
@@ -545,14 +552,14 @@ ScrollSpyItemVisibleListener<int>(
 )
 ```
 
-Full version: [Impression tracking demo](example/lib/demos/impressions_page.dart).
+Full version: [Impression tracking demo](https://github.com/omar-hanafy/scroll_spy/blob/main/example/lib/demos/impressions_page.dart).
 
 ### Carousels and PageViews
 
 `ScrollSpyPageView.builder` mirrors `PageView.builder` (including
 `viewportFraction`); the centered page becomes primary and `focusProgress`
 drives the scale-up effect. Full version:
-[Carousel demo](example/lib/demos/carousel_page.dart).
+[Carousel demo](https://github.com/omar-hanafy/scroll_spy/blob/main/example/lib/demos/carousel_page.dart).
 
 ### Pinned headers / obstructed viewport
 
@@ -642,7 +649,7 @@ allocations; keep it for debugging).
 
 ## Example app
 
-The [example](example/) is a full showcase - a gallery of seven demos, each a
+The [example](https://github.com/omar-hanafy/scroll_spy/tree/main/example) is a full showcase - a gallery of seven demos, each a
 realistic pattern with an in-app list of the APIs it uses:
 
 | Demo | Pattern | Highlights |
@@ -665,14 +672,14 @@ Or open the [live web demo](https://omar-hanafy.github.io/scroll_spy/demo/).
 The autoplay example uses bundled media, so it is repeatable without depending
 on a remote video host. Its small player pool keeps the current item and nearby
 items warm while disposing controllers that move outside that window. See
-[`feed_autoplay_page.dart`](example/lib/demos/feed_autoplay_page.dart) and
-[`feed_video_pool.dart`](example/lib/demos/feed_video_pool.dart).
+[`feed_autoplay_page.dart`](https://github.com/omar-hanafy/scroll_spy/blob/main/example/lib/demos/feed_autoplay_page.dart) and
+[`feed_video_pool.dart`](https://github.com/omar-hanafy/scroll_spy/blob/main/example/lib/demos/feed_video_pool.dart).
 
 ---
 
 ## Reproducible comparison benchmark
 
-The [`benchmark`](benchmark/) app compares complete, documented integration
+The [`benchmark`](https://github.com/omar-hanafy/scroll_spy/tree/main/benchmark) app compares complete, documented integration
 patterns for scroll_spy, `visibility_detector`, and `inview_notifier_list` under
 the same fixed-extent feed and scripted scroll workload. It records mounted
 items, normalized visibility transitions, reactive builds, callbacks, and
@@ -721,7 +728,7 @@ Start a new session after installation, then ask for the outcome directly, for
 example: "Add scroll_spy autoplay to my feed so exactly one video plays."
 
 The plugin has no hooks, MCP servers, executable scripts, or network access.
-See [AI assistant setup and troubleshooting](docs/ai-assistant.md) for the full
+See [AI assistant setup and troubleshooting](https://github.com/omar-hanafy/scroll_spy/blob/main/docs/ai-assistant.md) for the full
 capability list and explicit skill names.
 
 ---
@@ -746,7 +753,7 @@ Configuration:
 - `ScrollSpyRegion.line / .zone / .custom` + `ScrollSpyAnchor.fraction / .pixels`
 - `ScrollSpyPolicy.closestToAnchor / .largestVisibleFraction / .largestFocusOverlap / .largestFocusProgress / .custom`
 - `ScrollSpyStability`
-- `ScrollSpyUpdatePolicy.perFrame / .onScrollEnd / .hybrid`
+- `ScrollSpyUpdatePolicy.perFrame / .onScrollEnd / .hybrid` — choose when scroll gestures update focus
 
 Wrappers:
 - `ScrollSpyListView.builder / .separated`
@@ -783,4 +790,4 @@ alongside the code.
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+MIT. See [LICENSE](https://github.com/omar-hanafy/scroll_spy/blob/main/LICENSE).

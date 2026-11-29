@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart' as rendering show ScrollCacheExtent;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scroll_spy/scroll_spy.dart';
@@ -35,8 +36,8 @@ void main() {
                       itemExtent: 100.0,
                       // Make sure many (ideally all) children are built/registered,
                       // so shrinking actually removes registered items.
-                      // ignore: deprecated_member_use
-                      cacheExtent: 5000.0,
+                      scrollCacheExtent:
+                          const rendering.ScrollCacheExtent.pixels(5000),
                       itemBuilder: (context, index) {
                         return ScrollSpyItem<int>(
                           id: index,

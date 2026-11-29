@@ -26,9 +26,28 @@ linter:
     avoid_print: false                      # allow prints in packages by default
     public_member_api_docs: true
 
-    # You can re-enable more rules later per repo as you like.
+    # Catch regressions in scheduling, subscriptions and collection logic.
+    unawaited_futures: true
+    cancel_subscriptions: true
+    avoid_slow_async_io: true
+    test_types_in_equals: true
+    throw_in_finally: true
+    only_throw_errors: true
+    unnecessary_statements: true
+    no_self_assignments: true
+    no_literal_bool_comparisons: true
+
+    directives_ordering: true
+    combinators_ordering: true
+    comment_references: true
+    deprecated_member_use_from_same_package: true
+    document_ignores: true
 
 analyzer:
+  language:
+    strict-casts: true
+    strict-inference: true
+    strict-raw-types: true
   # Keep analyzer from touching codegen / tool output
   exclude:
     - "**/*.g.dart"

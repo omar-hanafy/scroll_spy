@@ -3,8 +3,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 
-import 'package:scroll_spy/src/public/scroll_spy_models.dart';
 import 'package:scroll_spy/src/debug/debug_config.dart';
+import 'package:scroll_spy/src/public/scroll_spy_models.dart';
 
 /// Paints a [ScrollSpyDebugFrame] produced by the focus engine.
 ///

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scroll_spy/scroll_spy.dart';
 
@@ -70,7 +70,6 @@ void main() {
       if (us > maxUs) maxUs = us;
     }
 
-    // ignore: avoid_print
     print(
       'compute pass @ $mounted mounted items: '
       'mean ${(totalUs / iterations).toStringAsFixed(1)}us, max ${maxUs}us '

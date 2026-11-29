@@ -1,3 +1,18 @@
+## 2.0.1 - 2026-11-29
+
+### Fixed
+- Keep the current focus while a drag is held when using `onScrollEnd` or
+  `hybrid(computePerFrameWhileDragging: false)`, including when a scroll
+  controller is attached or a new drag starts during the settle delay.
+- Repair links from the API documentation to the example source, benchmark,
+  setup guide, and license.
+
+### Changed
+- Update the bundled showcase to the official `material_ui` package for
+  compatibility with Flutter 3.50. The minimum supported Flutter version is 3.47.7.
+
+---
+
 ## 2.0.0 - 2026-10-11
 
 ### Changed (breaking)
