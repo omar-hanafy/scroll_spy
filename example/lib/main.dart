@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'common.dart';
 import 'demos/demos.dart';
@@ -132,7 +132,7 @@ class _VersionPill extends StatelessWidget {
         border: Border.all(color: SpyColors.accent.withValues(alpha: 0.35)),
       ),
       child: const Text(
-        'v2.0.0',
+        'v2.0.1',
         style: TextStyle(
           color: SpyColors.accent,
           fontWeight: FontWeight.w700,

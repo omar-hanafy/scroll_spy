@@ -365,7 +365,7 @@ class ScrollSpyController<T> {
         };
         if (notifier.value != next) notifier.value = next;
       } else if (notifier.isListenedTo) {
-        if (notifier.value != false) notifier.value = false;
+        if (notifier.value) notifier.value = false;
       } else {
         _evictionScratch.add(id);
       }

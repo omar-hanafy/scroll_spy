@@ -1,3 +1,6 @@
+/// @docImport 'package:scroll_spy/src/public/scroll_spy_controller.dart';
+library;
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';

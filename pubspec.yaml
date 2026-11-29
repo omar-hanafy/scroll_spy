@@ -1,6 +1,6 @@
 name: scroll_spy
 description: Detect visible items and select one stable primary item in Flutter scrollables for video autoplay, analytics, reading position, and prefetching.
-version: 2.0.0
+version: 2.0.1
 homepage: https://omar-hanafy.github.io/scroll_spy/
 repository: https://github.com/omar-hanafy/scroll_spy
 issue_tracker: https://github.com/omar-hanafy/scroll_spy/issues
@@ -35,3 +35,4 @@ dev_dependencies:
   flutter_lints: ^6.0.0
   flutter_test:
     sdk: flutter
+  material_ui: ^1.11.1

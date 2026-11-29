@@ -122,5 +122,45 @@ void main() {
         await tester.pump();
       },
     );
+
+    testWidgets('a new drag cancels trailing work from animated scrolling', (
+      tester,
+    ) async {
+      final scroll = ScrollController();
+      addTearDown(scroll.dispose);
+      final harness = ScrollSpyTestHarness(
+        itemCount: 30,
+        itemExtent: 100,
+        viewportSize: const Size(400, 300),
+        scrollController: scroll,
+        updatePolicy: ScrollSpyUpdatePolicy.hybrid(
+          computePerFrameWhileDragging: false,
+          ballisticInterval: const Duration(milliseconds: 300),
+          scrollEndDebounce: const Duration(milliseconds: 500),
+        ),
+      );
+      await harness.pump(tester);
+      final animation = scroll.animateTo(
+        600,
+        duration: const Duration(seconds: 1),
+        curve: Curves.linear,
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 150));
+      final primary = harness.controller.primaryId;
+      final duringAnimation = primary.value;
+      expect(duringAnimation, 2);
+      await tester.pump(const Duration(milliseconds: 100));
+      final finger = await tester.startGesture(
+        tester.getCenter(find.byKey(harness.listKey)),
+      );
+      await finger.moveBy(const Offset(0, -120));
+      await animation;
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(primary.value, duringAnimation);
+      await finger.up();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(primary.value, 4);
+    });
   });
 }

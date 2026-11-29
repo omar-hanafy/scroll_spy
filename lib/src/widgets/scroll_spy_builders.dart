@@ -26,12 +26,13 @@ typedef _ScrollViewBuilder = Widget Function({
 /// (or otherwise register items in the scope). Without registration the engine
 /// will compute an empty focus state.
 ///
-/// Use the named constructors [builder] and [separated] similarly to [ListView].
+/// Use [ScrollSpyListView.builder] and [ScrollSpyListView.separated] like their
+/// [ListView] counterparts.
 class ScrollSpyListView<T> extends StatefulWidget {
   /// Creates a focus-aware ListView wrapper.
   ///
-  /// Use the [builder] or [separated] factories to mirror ListView APIs while
-  /// wiring the focus scope and scroll controller automatically.
+  /// Use [ScrollSpyListView.builder] or [ScrollSpyListView.separated]
+  /// to wire the focus scope and scroll controller automatically.
   const ScrollSpyListView._({
     super.key,
     required this.controller,
@@ -431,7 +432,7 @@ class _ScrollSpyListViewState<T> extends State<ScrollSpyListView<T>> {
 class ScrollSpyGridView<T> extends StatefulWidget {
   /// Creates a focus-aware GridView wrapper.
   ///
-  /// Use the [builder] factory to mirror GridView APIs while wiring the focus
+  /// Use [ScrollSpyGridView.builder] to create a grid and wire the focus
   /// scope and scroll controller automatically.
   const ScrollSpyGridView._({
     super.key,
@@ -967,7 +968,7 @@ class _ScrollSpyCustomScrollViewState<T>
 class ScrollSpyPageView<T> extends StatefulWidget {
   /// Creates a focus-aware PageView wrapper.
   ///
-  /// Use the [builder] factory to mirror PageView APIs while wiring the focus
+  /// Use [ScrollSpyPageView.builder] to create a page view and wire the focus
   /// scope and page controller automatically.
   const ScrollSpyPageView._({
     super.key,

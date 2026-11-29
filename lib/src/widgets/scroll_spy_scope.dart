@@ -1,3 +1,6 @@
+/// @docImport 'package:scroll_spy/src/widgets/scroll_spy_item.dart';
+library;
+
 import 'package:flutter/widgets.dart';
 
 import 'package:scroll_spy/src/debug/debug_config.dart';

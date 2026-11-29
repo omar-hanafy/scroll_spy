@@ -27,8 +27,8 @@ sealed class ScrollSpyUpdatePolicy {
 
   /// Defers calculation until scrolling stops (with a debounce delay).
   ///
-  /// Use this when focus is only needed for resting states (e.g., snapping to an
-  /// item) and you do not want focus updates during active scrolling.
+  /// A pause during a drag keeps the previous focus. A new drag during the
+  /// debounce restarts the wait for scrolling to settle.
   const factory ScrollSpyUpdatePolicy.onScrollEnd({Duration debounce}) =
       OnScrollEndUpdatePolicy;
 
@@ -98,7 +98,9 @@ final class HybridUpdatePolicy extends ScrollSpyUpdatePolicy {
 
   /// Whether to compute per-frame while the user is physically dragging the list.
   ///
-  /// Set to `true` for responsive drag effects.
+  /// When false, focus stays on the current item during drags reported by the
+  /// scope. If all drag notifications are filtered out, controller ticks use
+  /// [ballisticInterval] for updates.
   final bool computePerFrameWhileDragging;
 
   /// Creates a hybrid update policy tuned for drag + ballistic scrolling.

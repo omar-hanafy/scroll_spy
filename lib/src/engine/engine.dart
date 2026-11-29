@@ -39,10 +39,9 @@ import 'package:scroll_spy/src/utils/throttle.dart';
 /// - [ScrollSpyUpdatePolicy] decides which triggers are honored during drag,
 ///   ballistic scrolling, and idle time.
 ///
-/// Debug frames are produced only when [debugEnabled] is true; a disabled
-/// engine spends nothing on debugging.
+/// The engine produces debug frames only when debugging is enabled.
 class ScrollSpyEngine<T> {
-  /// Creates an engine publishing into [controller].
+  /// Creates an engine that publishes focus updates to its controller.
   ScrollSpyEngine({
     required this._controller,
     required this._region,
@@ -87,13 +86,17 @@ class ScrollSpyEngine<T> {
   Axis _axisHint = Axis.vertical;
 
   ScrollController? _scrollController;
+  ScrollPosition? _viewportPosition;
+  bool _followingControllerActivity = false;
+  ScrollableState? _customViewportScrollable;
 
   bool _attached = false;
   bool _disposed = false;
   bool _dirty = false;
+  bool _forceCompute = false;
   bool _postFrameScheduled = false;
 
-  bool _isScrolling = false;
+  bool _notificationScrolling = false;
   bool _isDragging = false;
 
   T? _previousPrimaryId;
@@ -122,6 +125,7 @@ class ScrollSpyEngine<T> {
   /// invariant tests only; production computes always run post-frame.
   @visibleForTesting
   void debugComputeNow() {
+    _forceCompute = true;
     _dirty = true;
     _computeIfDirty();
   }
@@ -155,7 +159,7 @@ class ScrollSpyEngine<T> {
     if (!_attached) {
       _attached = true;
       updateScrollController(scrollController);
-      _requestCompute(immediate: true);
+      _requestCompute(immediate: true, force: true);
     } else {
       updateScrollController(scrollController);
     }
@@ -166,6 +170,7 @@ class ScrollSpyEngine<T> {
     if (_disposed) return;
     _attached = false;
     updateScrollController(null);
+    _changeViewportPosition(null);
   }
 
   /// Updates which [ScrollController] the engine listens to (programmatic
@@ -174,6 +179,10 @@ class ScrollSpyEngine<T> {
     if (_disposed) return;
     if (identical(_scrollController, controller)) return;
 
+    if (_controllerOwnsPosition &&
+        _viewportPosition!.isScrollingNotifier.value) {
+      _followingControllerActivity = true;
+    }
     _scrollController?.removeListener(_onScrollControllerTick);
     _scrollController = controller;
     _scrollController?.addListener(_onScrollControllerTick);
@@ -223,7 +232,7 @@ class ScrollSpyEngine<T> {
     _insetsAffectVisibility = resolvedInsetsVisibility;
 
     if (changed) {
-      _requestCompute(immediate: true);
+      _requestCompute(immediate: true, force: true);
     }
   }
 
@@ -269,29 +278,39 @@ class ScrollSpyEngine<T> {
     if (_disposed || !_attached) return;
 
     _dirty = true;
-
-    switch (_updatePolicy) {
-      case PerFrameUpdatePolicy():
-        _schedulePostFrameCompute(ensureVisualUpdate: true);
-
-      case OnScrollEndUpdatePolicy():
-        if (_isScrolling) return;
-        _schedulePostFrameCompute(ensureVisualUpdate: true);
-
-      case HybridUpdatePolicy(
-        :final ballisticInterval,
-        :final computePerFrameWhileDragging,
-      ):
-        if (_isDragging && !computePerFrameWhileDragging) return;
-        if (_isScrolling && !_isDragging) {
-          (_flingThrottler ??= Throttler(interval: ballisticInterval)).run(() {
-            _schedulePostFrameCompute(ensureVisualUpdate: true);
-          });
-          return;
-        }
-        _schedulePostFrameCompute(ensureVisualUpdate: true);
+    if (_viewportPosition != null && !(_viewport?.attached ?? false)) {
+      // A disposed position does not signal idle. Resolve the replacement
+      // viewport after layout, even if the old list was moving.
+      _schedulePostFrameCompute(ensureVisualUpdate: true);
+      return;
+    }
+    if (_deferScrollCompute || (_scrollEndDebouncer?.isRunning ?? false)) {
+      return;
+    }
+    if (_scrollInProgress && !_isDragging && _flingThrottler != null) {
+      _flingThrottler!.run(_requestScrollCompute);
+    } else {
+      _schedulePostFrameCompute(ensureVisualUpdate: true);
     }
   }
+
+  // Flutter can transfer a position between controllers without replacing
+  // either the viewport or the controller supplied to the scope.
+  bool get _controllerOwnsPosition =>
+      _viewportPosition != null &&
+      (_scrollController?.positions.contains(_viewportPosition) ?? false);
+
+  bool get _scrollInProgress =>
+      _followingControllerActivity || _controllerOwnsPosition
+      ? _viewportPosition!.isScrollingNotifier.value
+      : _notificationScrolling;
+
+  bool get _deferScrollCompute => switch (_updatePolicy) {
+    OnScrollEndUpdatePolicy() =>
+      _scrollInProgress || (_scrollEndDebouncer?.isRunning ?? false),
+    HybridUpdatePolicy(computePerFrameWhileDragging: false) => _isDragging,
+    _ => false,
+  };
 
   /// Handles scroll notifications from the owning scope. Always returns
   /// false so the notification keeps bubbling.
@@ -301,47 +320,25 @@ class ScrollSpyEngine<T> {
     _axisHint = axisDirectionToAxis(n.metrics.axisDirection);
 
     if (n is ScrollStartNotification) {
-      _isScrolling = true;
+      _notificationScrolling = true;
+      // jumpTo dispatches a synthetic start/update/end while the position
+      // stays idle. Preserve the controller tick's pending settle in that case.
+      if (_scrollInProgress) _cancelScrollTimers();
       _isDragging = n.dragDetails != null;
     } else if (n is ScrollUpdateNotification) {
-      _isScrolling = true;
+      _notificationScrolling = true;
       _isDragging = n.dragDetails != null;
     } else if (n is ScrollEndNotification) {
-      _isScrolling = false;
-      _isDragging = false;
+      if (!_followingControllerActivity) _handleScrollEnd();
     }
 
     switch (_updatePolicy) {
       case PerFrameUpdatePolicy():
         _requestCompute(immediate: false);
-
-      case OnScrollEndUpdatePolicy(:final debounce):
-        if (n is ScrollEndNotification) {
-          (_scrollEndDebouncer ??= Debouncer(delay: debounce)).run(() {
-            _requestCompute(immediate: true);
-          });
-        }
-
-      case HybridUpdatePolicy(
-        :final scrollEndDebounce,
-        :final ballisticInterval,
-        :final computePerFrameWhileDragging,
-      ):
-        if (n is ScrollUpdateNotification) {
-          if (n.dragDetails != null) {
-            if (computePerFrameWhileDragging) {
-              _requestCompute(immediate: false);
-            }
-          } else {
-            (_flingThrottler ??= Throttler(
-              interval: ballisticInterval,
-            )).run(() => _requestCompute(immediate: true));
-          }
-        } else if (n is ScrollEndNotification) {
-          (_scrollEndDebouncer ??= Debouncer(
-            delay: scrollEndDebounce,
-          )).run(() => _requestCompute(immediate: true));
-        }
+      case OnScrollEndUpdatePolicy():
+        break;
+      case final HybridUpdatePolicy policy:
+        if (n is ScrollUpdateNotification) _handleHybridUpdate(policy);
     }
 
     return false;
@@ -352,8 +349,8 @@ class ScrollSpyEngine<T> {
   bool handleScrollMetricsNotification(ScrollMetricsNotification n) {
     if (_disposed) return false;
     _axisHint = axisDirectionToAxis(n.metrics.axisDirection);
-    if (_isScrolling || _isDragging) return false;
-    _requestCompute(immediate: true);
+    if (_scrollInProgress) return false;
+    _requestCompute(immediate: true, force: true);
     return false;
   }
 
@@ -362,37 +359,103 @@ class ScrollSpyEngine<T> {
   void handleMetricsChanged() {
     if (_disposed) return;
     _registry.invalidateAllGeometry();
-    _requestCompute(immediate: true);
+    _requestCompute(immediate: true, force: true);
   }
 
-  void _onScrollControllerTick() {
-    if (_disposed) return;
+  void _cancelScrollTimers() {
+    _scrollEndDebouncer?.cancel();
+    _flingThrottler?.cancel();
+  }
 
-    switch (_updatePolicy) {
-      case PerFrameUpdatePolicy():
+  void _handleScrollEnd() {
+    _notificationScrolling = false;
+    _isDragging = false;
+    _flingThrottler?.cancel();
+    _scrollEndDebouncer?.run(_requestScrollCompute);
+  }
+
+  void _requestScrollCompute() => _requestCompute(immediate: true);
+
+  void _handleHybridUpdate(HybridUpdatePolicy policy) {
+    if (_isDragging) {
+      if (policy.computePerFrameWhileDragging) {
         _requestCompute(immediate: false);
-
-      case OnScrollEndUpdatePolicy(:final debounce):
-        (_scrollEndDebouncer ??= Debouncer(delay: debounce)).run(() {
-          _requestCompute(immediate: true);
-        });
-
-      case HybridUpdatePolicy(
-        :final scrollEndDebounce,
-        :final ballisticInterval,
-      ):
-        (_flingThrottler ??= Throttler(interval: ballisticInterval)).run(() {
-          _requestCompute(immediate: true);
-        });
-        (_scrollEndDebouncer ??= Debouncer(delay: scrollEndDebounce)).run(() {
-          _requestCompute(immediate: true);
-        });
+      }
+    } else {
+      _flingThrottler!.run(_requestScrollCompute);
     }
   }
 
-  void _requestCompute({required bool immediate}) {
+  void _onScrollControllerTick() {
+    // Position listeners carry ordinary offset updates. A controller tick can
+    // also be the first signal after Flutter replaces the viewport's position.
+    if (_syncPosition()) _onPositionTick();
+  }
+
+  bool _syncPosition() {
+    final viewport = _viewport;
+    final ScrollPosition? candidate;
+    if (viewport == null || !viewport.attached) {
+      candidate = null;
+    } else if (viewport case RenderViewportBase(
+      offset: final ScrollPosition offset,
+    )) {
+      candidate = offset;
+    } else {
+      candidate = _customViewportScrollable?.position;
+    }
+    if (identical(candidate, _viewportPosition)) return false;
+    _changeViewportPosition(candidate);
+    return true;
+  }
+
+  void _changeViewportPosition(ScrollPosition? position) {
+    _viewportPosition?.isScrollingNotifier.removeListener(
+      _onPositionActivityChanged,
+    );
+    _viewportPosition?.removeListener(_onPositionTick);
+    _cancelScrollTimers();
+    _notificationScrolling = false;
+    _followingControllerActivity = false;
+    _isDragging = false;
+    _viewportPosition = position;
+    position?.addListener(_onPositionTick);
+    position?.isScrollingNotifier.addListener(_onPositionActivityChanged);
+  }
+
+  void _onPositionTick() {
+    if (!_controllerOwnsPosition) return;
+    if (_viewportPosition!.isScrollingNotifier.value) {
+      _followingControllerActivity = true;
+    }
+    if (_updatePolicy is PerFrameUpdatePolicy) {
+      _requestCompute(immediate: false);
+      return;
+    }
+    if (_updatePolicy case final HybridUpdatePolicy policy) {
+      _handleHybridUpdate(policy);
+    }
+    if (!_scrollInProgress) _scrollEndDebouncer!.run(_requestScrollCompute);
+  }
+
+  void _onPositionActivityChanged() {
+    if (_viewportPosition!.isScrollingNotifier.value) {
+      if (_controllerOwnsPosition) {
+        _followingControllerActivity = true;
+        _cancelScrollTimers();
+      }
+    } else if (_followingControllerActivity || _controllerOwnsPosition) {
+      // Finish an already observed scroll even when optional controller wiring
+      // was removed before the position went idle.
+      _followingControllerActivity = false;
+      _handleScrollEnd();
+    }
+  }
+
+  void _requestCompute({required bool immediate, bool force = false}) {
     if (_disposed || !_attached) return;
     _dirty = true;
+    _forceCompute |= force;
     _schedulePostFrameCompute(ensureVisualUpdate: immediate);
   }
 
@@ -416,10 +479,14 @@ class ScrollSpyEngine<T> {
 
   void _computeIfDirty() {
     if (_disposed || !_attached || !_dirty) return;
+    final viewport = _resolveViewport();
+    _syncPosition();
+    // Scroll activity can change between queuing a pass and rendering it.
+    if (!_forceCompute && _deferScrollCompute) return;
+    _forceCompute = false;
     _dirty = false;
     debugComputePasses++;
 
-    final RenderAbstractViewport? viewport = _resolveViewport();
     if (viewport == null ||
         !_geometry.beginPass(viewport: viewport, axisHint: _axisHint)) {
       _commitEmpty();
@@ -601,6 +668,7 @@ class ScrollSpyEngine<T> {
     final RenderAbstractViewport? current = _viewport;
     if (current != null && current.attached) return current;
     _viewport = null;
+    _customViewportScrollable = null;
 
     for (final slot in _registry.slots) {
       final RenderBox? box = slot.box;
@@ -608,6 +676,12 @@ class ScrollSpyEngine<T> {
       final RenderAbstractViewport? viewport = EngineGeometry.viewportOf(box);
       if (viewport != null) {
         _viewport = viewport;
+        final context = slot.context;
+        if (viewport is! RenderViewportBase &&
+            context != null &&
+            context.mounted) {
+          _customViewportScrollable = Scrollable.maybeOf(context);
+        }
         break;
       }
     }
@@ -765,6 +839,7 @@ class ScrollSpyEngine<T> {
     if (_disposed) return;
     _disposed = true;
 
+    _changeViewportPosition(null);
     _scrollController?.removeListener(_onScrollControllerTick);
     _scrollController = null;
 

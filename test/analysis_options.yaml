@@ -1,0 +1,8 @@
+include: ../analysis_options.yaml
+
+linter:
+  rules:
+    public_member_api_docs: false
+    comment_references: false
+    prefer_const_constructors: false
+    prefer_const_literals_to_create_immutables: false
